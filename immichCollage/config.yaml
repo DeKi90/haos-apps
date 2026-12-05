@@ -1,11 +1,11 @@
 name: Immich Collage
-version: "0.1.0"
+version: "0.1.1"
 slug: immich_collage
 description: Slideshow of "on this day" collages from Immich, for browsers and lovelace-wallpanel
 arch:
   - aarch64
   - amd64
-stage: experimental
+stage: stable
 startup: application
 boot: auto
 
