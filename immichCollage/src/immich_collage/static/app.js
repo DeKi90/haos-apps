@@ -3,6 +3,7 @@ import { bestLayout } from "./layout.js";
 const layers = [document.getElementById("a"), document.getElementById("b")];
 const captionEl = document.getElementById("caption");
 const messageEl = document.getElementById("message");
+const infoEl = document.getElementById("info");
 const pinned = new URLSearchParams(location.search).get("profile");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -66,6 +67,38 @@ function caption(collage) {
 }
 
 let showCaption = true;
+let profileNames = [];
+
+// Tap the page (or press "i") to see the address to use in wallpanel. In Home Assistant the
+// page's own path is the ingress path, /api/hassio_ingress/<token>/.
+function buildInfo() {
+  const path = location.pathname.endsWith("/") ? location.pathname : location.pathname + "/";
+  const add = (tag, text) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    infoEl.append(el);
+  };
+  infoEl.replaceChildren();
+  add("h2", "Immich Collage: address for wallpanel");
+  add("h3", "Add this to your wallpanel configuration");
+  add("code", `image_url: "iframe+${path}"`);
+  if (!path.startsWith("/api/hassio_ingress/")) {
+    add("p", "This page is not opened through Home Assistant, so this is its local address.");
+  }
+  if (profileNames.length > 1) {
+    add("h3", "To show one profile only");
+    for (const name of profileNames) add("code", `image_url: "iframe+${path}?profile=${encodeURIComponent(name)}"`);
+  }
+  add("p", "Tap anywhere to close.");
+}
+
+function toggleInfo() {
+  if (infoEl.hidden) buildInfo();
+  infoEl.hidden = !infoEl.hidden;
+}
+addEventListener("click", toggleInfo);
+addEventListener("keydown", (e) => { if (e.key === "i" || (e.key === "Escape" && !infoEl.hidden)) toggleInfo(); });
+
 let current = null;
 let active = 0;
 
@@ -92,6 +125,7 @@ async function main() {
     const config = await getJson("api/config");
     interval = config.interval;
     showCaption = config.show_caption;
+    profileNames = config.profiles || [];
   } catch (e) { /* defaults; the first collage request reports real problems */ }
 
   let pending = fetchCollage();

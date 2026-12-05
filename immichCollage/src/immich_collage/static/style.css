@@ -9,3 +9,11 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
   text-shadow: 0 0 6px #000, 0 0 2px #000; opacity: .9; pointer-events: none; }
 #message { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   color: #aaa; font-size: 3vmin; text-align: center; padding: 2rem; pointer-events: none; }
+#info { position: fixed; inset: 0; box-sizing: border-box; padding: 4vmin; overflow: auto;
+  background: rgba(0, 0, 0, .88); color: #eee; font-size: max(14px, 2.2vmin); line-height: 1.5; }
+#info[hidden] { display: none; }
+#info h2 { margin: 0 0 .6em; font-size: 1.3em; }
+#info h3 { margin: 1.2em 0 .3em; font-size: 1em; color: #aaa; font-weight: 600; }
+#info code { display: block; padding: .5em .8em; margin: .3em 0; background: #222; border-radius: 6px;
+  word-break: break-all; user-select: all; }
+#info p { margin: .4em 0; color: #bbb; }

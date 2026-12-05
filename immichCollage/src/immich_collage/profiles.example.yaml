@@ -15,6 +15,7 @@ profiles:
 
   - name: Beach days
     search: [beach, nature]  # Immich smart search ("CLIP"), any of the texts; must be enabled
+    search_top: 10           # only the best 10 matches of each text and year (default: all 250)
     favorites: true
     window_days: 14          # few matches in a short window: look further around the date
     max_photos: 4

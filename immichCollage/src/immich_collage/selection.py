@@ -149,7 +149,9 @@ class CollageBuilder:
 
         async def run(ids: list[str], text: str) -> list[Asset]:
             async with self._sem:
-                return await self.client.search(after, before, person_ids=ids, text=text, **common)
+                found = await self.client.search(after, before, person_ids=ids, text=text, **common)
+                # Smart search returns results best match first, whether or not anything fits.
+                return found[: profile.search_top] if text and profile.search_top else found
 
         found = await asyncio.gather(*(run(ids, text) for ids, text in queries))
         unique = {a.id: a for assets in found for a in assets}

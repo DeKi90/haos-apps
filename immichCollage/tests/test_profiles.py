@@ -32,6 +32,9 @@ def test_parses_profile(tmp_path):
         "profiles:\n  - name: X\n    min_photos: 5\n    max_photos: 3\n",
         "profiles:\n  - name: X\n    window_days: -1\n",
         "profiles:\n  - name: X\n    max_photos: 99\n",
+        "profiles:\n  - name: X\n    search_top: 10\n",
+        "profiles:\n  - name: X\n    search: beach\n    search_top: 0\n",
+        "profiles:\n  - name: X\n    search: beach\n    search_top: 251\n",
         "profiles:\n  - name: X\n    min_photos: three\n",
     ],
 )
@@ -61,3 +64,9 @@ def test_window_and_photo_counts_per_profile(tmp_path):
     )
     (profile,) = load_profiles(path)
     assert (profile.window_days, profile.min_photos, profile.max_photos) == (14, 3, 4)
+
+
+def test_search_top(tmp_path):
+    path = write(tmp_path, "profiles:\n  - name: A\n    search: [beach]\n    search_top: 10\n")
+    (profile,) = load_profiles(path)
+    assert profile.search_top == 10

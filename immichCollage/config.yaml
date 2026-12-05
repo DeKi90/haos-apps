@@ -1,5 +1,5 @@
 name: Immich Collage
-version: "0.1.2"
+version: "0.1.4"
 slug: immich_collage
 description: Slideshow of "on this day" collages from Immich, for browsers and lovelace-wallpanel
 arch:

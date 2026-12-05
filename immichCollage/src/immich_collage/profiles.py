@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 MAX_COLLAGE_PHOTOS = 12
+MAX_SEARCH_TOP = 250  # what one Immich search returns
 
 
 class ProfileError(Exception):
@@ -24,6 +25,7 @@ class Profile:
     tags: tuple[str, ...] = ()
     favorites: bool = False
     weight: int = 1
+    search_top: int | None = None  # keep only the best N smart search results per year
     window_days: int | None = None  # None = the global setting
     min_photos: int | None = None
     max_photos: int | None = None
@@ -33,7 +35,7 @@ DEFAULT_PROFILE = Profile(name="all")
 
 _KEYS = {
     "name", "people", "people_match", "search", "city", "state", "country", "tags",
-    "favorites", "weight", "window_days", "min_photos", "max_photos",
+    "favorites", "weight", "search_top", "window_days", "min_photos", "max_photos",
 }  # fmt: skip
 
 
@@ -75,6 +77,10 @@ def parse_profile(raw: object, index: int) -> Profile:
     max_photos = _int(raw, "max_photos", name, 1, MAX_COLLAGE_PHOTOS)
     if min_photos and max_photos and min_photos > max_photos:
         raise ProfileError(f"Profile '{name}': min_photos is larger than max_photos")
+    search_top = _int(raw, "search_top", name, 1, MAX_SEARCH_TOP)
+    has_search = bool(_strings(raw.get("search"), f"Profile '{name}': search"))
+    if search_top and not has_search:
+        raise ProfileError(f"Profile '{name}': search_top only makes sense together with search")
     return Profile(
         name=name,
         people=_strings(raw.get("people"), f"Profile '{name}': people"),
@@ -88,6 +94,7 @@ def parse_profile(raw: object, index: int) -> Profile:
         tags=_strings(raw.get("tags"), f"Profile '{name}': tags"),
         favorites=bool(raw.get("favorites", False)),
         weight=weight,
+        search_top=search_top,
         window_days=_int(raw, "window_days", name, 0, 60),
         min_photos=min_photos,
         max_photos=max_photos,

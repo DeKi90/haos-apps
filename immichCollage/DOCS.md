@@ -71,6 +71,7 @@ profiles:
 
   - name: Beach and nature
     search: [beach, nature]      # Immich smart search; photos matching any of the texts
+    search_top: 10               # only the 10 best matches of each text and year
     window_days: 14              # smart search needs a wider window, see below
     min_photos: 3
     max_photos: 4
@@ -93,6 +94,7 @@ Only `name` is required. Everything else is optional.
 | `search` | One text or a list of texts for Immich's smart search, such as `beach` or `birthday cake`. Photos matching **any** of the texts are used. Smart search must be enabled in Immich |
 | `city`, `state`, `country` | Place, as spelled in Immich's **Explore → Places** (from its reverse geocoding) |
 | `tags` | List of Immich tag names or paths such as `Holiday/Italy`. Photos with the tag are used |
+| `search_top` | Only with `search`: keep just the best N results of each search and year (1 to 250). Immich has no relevance cutoff and returns up to 250 results even when nothing fits, so a small number such as 10 keeps the weak tail out. It doesn't skip a day with no good matches: the best 10 are still used, however good they are |
 | `favorites` | `true` to use only favorites |
 | `weight` | Whole number, default 1. A profile with weight 2 comes up twice as often |
 | `window_days` | Overrides the global option for this profile (0 to 60) |
@@ -115,8 +117,9 @@ How the filters combine:
 - **Photos in a collage can come from different days** of the window, which is why the caption
   shows only month and year. A wide window can span a month.
 - **Smart search has no relevance cutoff.** Immich returns the closest matches in the window even
-  when nothing fits well, so a short window gives weak matches on thin days. Give `search`
-  profiles a wider window (14 days or more). The exact filters, `people`, `tags` and the places,
+  when nothing fits well, so a short window gives weak matches on thin days. Set `search_top` to
+  keep only the best few results of each search, and give `search` profiles a wider window (14 days
+  or more) so that enough good matches remain. The exact filters, `people`, `tags` and the places,
   don't have this problem.
 - **Photos don't repeat** until all matching photos of a profile have been shown. Then it starts
   over.
@@ -130,9 +133,15 @@ of the address, see its
 
 ### 1. Find the address of the app
 
-Open **Immich Collage** from the sidebar. The address in the browser's address bar ends in
-`/app/<app-id>`, for example `/app/1a2b3c4d_immich_collage`. Copy that part, starting with `/app/`.
-It is the same on every device and doesn't contain a token.
+There are two addresses; pick one.
+
+- **`/app/<app-id>`**: open **Immich Collage** from the sidebar. The address in the browser's
+  address bar ends in `/app/<app-id>`, for example `/app/1a2b3c4d_immich_collage`. It has no token,
+  but it is Home Assistant's page with the app inside, so wallpanel shows Home Assistant's sidebar
+  and header around the collages.
+- **`/api/hassio_ingress/<token>/`**: the app on its own, with nothing around it. To find it, open
+  the app from the sidebar and **tap the collage** (or press `i`). It shows the exact `image_url`
+  line to paste, and one line per profile for pinning. Tap again to close it.
 
 ### 2. Add it to the dashboard
 
@@ -145,10 +154,10 @@ wallpanel:
   hide_toolbar: true
   hide_sidebar: true
   idle_time: 60                  # seconds without touch before the screensaver starts
-  image_url: "iframe+/app/<app-id>"
+  image_url: "iframe+/app/<app-id>"       # or the /api/hassio_ingress/<token>/ line from the app
 ```
 
-The relative address works because wallpanel runs inside Home Assistant, so it needs neither the
+A relative address works because wallpanel runs inside Home Assistant, so it needs neither the
 host name nor a login.
 Wallpanel doesn't reload an iframe whose address stays the same (`iframe_load_unchanged` is off by
 default), which is what you want: the collages change inside the page.
@@ -159,10 +168,9 @@ used for this.
 ### Showing one profile on a dashboard
 
 The page takes `?profile=<name>` to show one profile only, for example one for the kitchen and one
-for the hall. Spaces in the name become `%20`. Home Assistant's `/app/<app-id>` page may not pass
-the query on to the app; if the profile isn't applied, use the app's ingress address
-(`/api/hassio_ingress/<token>/?profile=...`) for that dashboard instead. You can read the token from
-the `src` of the page's `iframe` in your browser's developer tools.
+for the hall. Spaces in the name become `%20`. Tap the page to get the ready-made line for each
+profile. Home Assistant's `/app/<app-id>` page may not pass the query on to the app; if the
+profile isn't applied, use the `/api/hassio_ingress/<token>/` address for that dashboard.
 
 ### If it stays black
 

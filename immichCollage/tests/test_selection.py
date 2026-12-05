@@ -123,3 +123,20 @@ def test_limits_combine_profile_and_global_values():
     assert b.limits(Profile("x", min_photos=6)) == (3, 6, 6)
     assert b.limits(Profile("x", max_photos=1)) == (3, 1, 1)
     assert b.limits(Profile("x", window_days=0)) == (0, 2, 4)
+
+
+async def test_search_top_keeps_only_the_best_results_of_each_search():
+    fake = FakeImmich({None: ids(50)})
+    b = builder(fake, [Profile("n", search=("beach",), search_top=4)])
+    for _ in range(3):
+        await b.next_collage()
+    pool = [a for pool in b._pools.values() for a in pool]
+    assert pool and all(len(p) <= 4 for p in b._pools.values())
+    assert len({a.id for a in pool}) <= 4 * len(b._pools)
+
+
+async def test_search_top_does_not_cut_searches_without_text():
+    fake = FakeImmich({None: ids(20)})
+    b = builder(fake, [Profile("all", search_top=None)])
+    await b.next_collage()
+    assert any(len(p) == 20 for p in b._pools.values())
