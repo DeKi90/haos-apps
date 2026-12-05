@@ -12,7 +12,7 @@ project; one `Dockerfile` builds **two images**:
 ## Home Assistant
 
 1. In Home Assistant: **Settings → Apps → Install app → ⋮ → Repositories**, add
-   `https://github.com/DeKi90/mp3tagger`. Home Assistant has to be able to clone that address
+   `https://github.com/DeKi90/haos-apps`. Home Assistant has to be able to clone that address
    without logging in, so the repository must be public (an address that needs a login, such as
    a private GitHub repository, cannot be added).
 2. Install **MP3 Tagger**. The first install builds the image on your Home Assistant machine,
@@ -34,7 +34,7 @@ section. Copy the folder again after each change to update it.
 ## Standalone Docker
 
 ```sh
-git clone https://github.com/DeKi90/mp3tagger.git && cd mp3tagger
+git clone https://github.com/DeKi90/haos-apps.git && cd haos-apps
 docker build --target standalone -t mp3tagger mp3tagger
 docker run -d --name mp3tagger -p 8080:8080 \
   --user "$(id -u):$(id -g)" \

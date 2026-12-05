@@ -1,7 +1,7 @@
 name: MP3 Tagger
 version: "0.1.0"
 slug: mp3tagger
-url: https://github.com/DeKi90/mp3tagger
+url: https://github.com/DeKi90/haos-apps
 description: Web GUI to edit the ID3 tags and cover art of audio files, with MusicBrainz lookup
 arch:
   - aarch64
