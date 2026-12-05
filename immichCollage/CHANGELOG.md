@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- The sidebar entry is now shown to non-admin users too (`panel_admin: false`).
+
 ## 0.1.1
 
 - Marked as stable.
