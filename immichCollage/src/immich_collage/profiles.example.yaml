@@ -1,0 +1,26 @@
+# Profiles decide which photos are shown. The slideshow alternates between them
+# (use "weight" to show one more often); open the page with ?profile=<name> to pin one.
+#
+# All filters of a profile are combined (AND). Every key except "name" is optional.
+# window_days, min_photos and max_photos override the global settings for this profile
+# (window_days: days before and after today's date; photos per collage: 1 to 12).
+profiles:
+  - name: Family
+    people: [Anna, Ben]      # names as shown in Immich's People
+    people_match: any        # any = at least one of them (default), all = all together
+    weight: 2
+    window_days: 3
+    min_photos: 4
+    max_photos: 6
+
+  - name: Beach days
+    search: [beach, nature]  # Immich smart search ("CLIP"), any of the texts; must be enabled
+    favorites: true
+    window_days: 14          # few matches in a short window: look further around the date
+    max_photos: 4
+
+  # - name: Norway
+  #   country: Norway
+  #   city: Oslo
+  #   state: Oslo
+  #   tags: [Holiday]

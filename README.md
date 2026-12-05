@@ -31,6 +31,13 @@ installed, copy that folder into Home Assistant's `addons` share (`/addons` over
 the app store, choose **Check for updates**, and install **MP3 Tagger** from the **Local apps**
 section. Copy the folder again after each change to update it.
 
+## Immich Collage
+
+A second app in this repository: a slideshow of "on this day" collages from
+[Immich](https://immich.app), made for lovelace-wallpanel. Install **Immich Collage** from the same
+repository and see [immichCollage/DOCS.md](immichCollage/DOCS.md) for the options, the profiles
+(`profiles.yaml`) and the wallpanel setup.
+
 ## Standalone Docker
 
 ```sh
