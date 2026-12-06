@@ -5,3 +5,5 @@ __pycache__/
 *.egg-info/
 .env
 profiles.yaml
+cache/
+flags.json

@@ -13,6 +13,8 @@ from .config import from_options
 
 OPTIONS_PATH = Path("/data/options.json")
 PROFILES_PATH = Path("/config/profiles.yaml")
+FLAGS_PATH = Path("/config/flags.json")  # next to profiles.yaml, so it can be edited
+CACHE_PATH = Path("/data/cache")  # persistent, and excluded from backups in config.yaml
 EXAMPLE_PATH = Path(__file__).parent / "profiles.example.yaml"
 INGRESS_PORT = 8099  # must match ingress_port in config.yaml
 
@@ -20,7 +22,7 @@ INGRESS_PORT = 8099  # must match ingress_port in config.yaml
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     options = json.loads(OPTIONS_PATH.read_text()) if OPTIONS_PATH.exists() else {}
-    settings = from_options(options, PROFILES_PATH, INGRESS_PORT)
+    settings = from_options(options, PROFILES_PATH, INGRESS_PORT, CACHE_PATH, FLAGS_PATH)
     if not settings.immich_url or not settings.api_key:
         sys.exit("Set the Immich URL and API key in the app's configuration.")
     if not PROFILES_PATH.exists() and EXAMPLE_PATH.exists():

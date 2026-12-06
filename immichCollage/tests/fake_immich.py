@@ -18,9 +18,14 @@ class FakeImmich:
     def __init__(self, assets_by_person: dict[str | None, list[str]]) -> None:
         self.assets_by_person = assets_by_person
         self.searches: list[dict] = []
+        self.calls: list[str] = []  # every request path, in order
+        self.fail = False  # answer 500 to everything
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path.removeprefix("/api")
+        self.calls.append(path)
+        if self.fail:
+            return httpx.Response(500)
         if path == "/people":
             people = [{"id": i, "name": n} for n, i in PEOPLE.items()]
             return httpx.Response(200, json={"people": people, "hasNextPage": False})

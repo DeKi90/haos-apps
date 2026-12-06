@@ -19,10 +19,15 @@ RUN python -m venv /opt/venv && /opt/venv/bin/pip install .
 FROM python:${PYTHON_VERSION}-slim AS base
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PATH=/opt/venv/bin:$PATH
 COPY --from=builder /opt/venv /opt/venv
+# The daily fetch time is in the local time zone (Home Assistant passes it in TZ).
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
 FROM base AS standalone
 # Needs IMMICH_URL and IMMICH_API_KEY; mount a profiles.yaml at /config/profiles.yaml.
-ENV HOST=0.0.0.0 PORT=8080 PROFILES_FILE=/config/profiles.yaml
+# Mount a folder at /cache to keep the photo cache across container restarts.
+ENV HOST=0.0.0.0 PORT=8080 PROFILES_FILE=/config/profiles.yaml CACHE_DIR=/cache
+RUN mkdir /cache && chown 1000:1000 /cache
 EXPOSE 8080
 USER 1000:1000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

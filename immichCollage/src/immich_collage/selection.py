@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 
 from .config import Settings
+from .flags import Flags
 from .immich import Asset, ImmichClient, ImmichError
 from .profiles import Profile
 
@@ -57,10 +58,9 @@ class CollageBuilder:
     profiles: list[Profile]
     rng: random.Random = field(default_factory=random.Random)
     today: Callable[[], date] = date.today
+    flags: Flags = field(default_factory=Flags)  # photos flagged as unwanted
 
     def __post_init__(self) -> None:
-        self._schedule = [p for p in self.profiles for _ in range(p.weight)]
-        self._turn = 0
         self._day = self.today()
         self._resolved: dict[str, _Resolved] = {}
         self._pools: dict[tuple[str, int, int], list[Asset]] = {}
@@ -69,33 +69,14 @@ class CollageBuilder:
         self._names: dict[str, str] | None = None
         self._tag_names: dict[str, str] | None = None
 
-    # -- profiles ------------------------------------------------------------------------
-    def profile_named(self, name: str) -> Profile | None:
-        return next((p for p in self.profiles if p.name.lower() == name.lower()), None)
-
-    async def next_collage(self, pinned: str | None = None) -> dict:
-        """The next collage: ``pinned`` profile, or the next one in the weighted rotation."""
-        self._roll_over()
-        if pinned:
-            profile = self.profile_named(pinned)
-            if profile is None:
-                raise NoCollage(f"Unknown profile '{pinned}'")
-            return await self.build(profile)
-        errors: list[str] = []
-        for _ in range(len(self._schedule)):
-            profile = self._schedule[self._turn % len(self._schedule)]
-            self._turn += 1
-            try:
-                return await self.build(profile)
-            except NoCollage as error:
-                errors.append(str(error))
-        raise NoCollage("; ".join(dict.fromkeys(errors)) or "No profiles")
-
-    def _roll_over(self) -> None:
-        if self.today() != self._day:
-            self._day = self.today()
-            self._pools.clear()
-            self._seen.clear()
+    def reset(self) -> None:
+        """Forget everything learned (pools, seen photos, people) and use today's date."""
+        self._day = self.today()
+        self._resolved.clear()
+        self._pools.clear()
+        self._seen.clear()
+        self._names = None
+        self._tag_names = None
 
     async def _resolve(self, profile: Profile) -> _Resolved:
         cached = self._resolved.get(profile.name)
@@ -150,6 +131,8 @@ class CollageBuilder:
         async def run(ids: list[str], text: str) -> list[Asset]:
             async with self._sem:
                 found = await self.client.search(after, before, person_ids=ids, text=text, **common)
+                # Flagged photos are masked first, so "the best N" are N photos that may be used.
+                found = [a for a in found if not self.flags.blocked(profile.name, a.id)]
                 # Smart search returns results best match first, whether or not anything fits.
                 return found[: profile.search_top] if text and profile.search_top else found
 

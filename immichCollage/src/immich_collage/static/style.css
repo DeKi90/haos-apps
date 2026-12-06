@@ -1,4 +1,4 @@
-html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
+html, body { touch-action: none; user-select: none; -webkit-user-select: none; margin: 0; height: 100%; background: #000; overflow: hidden;
   font-family: system-ui, sans-serif; }
 #stage { position: fixed; inset: 0; }
 .layer { position: absolute; inset: 0; opacity: 0; transition: opacity 1.5s ease; }
@@ -17,3 +17,13 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
 #info code { display: block; padding: .5em .8em; margin: .3em 0; background: #222; border-radius: 6px;
   word-break: break-all; user-select: all; }
 #info p { margin: .4em 0; color: #bbb; }
+#info { touch-action: pan-y; }
+#info .thumbs { display: flex; flex-wrap: wrap; gap: 1.2vmin; margin-bottom: 1em; }
+#info .thumb { width: min(30vmin, 220px); }
+#info .thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 6px; }
+#info .flags { display: flex; gap: 8px; margin-top: 6px; }
+#info .flag { flex: 1; min-height: 44px; font-size: 22px; font-weight: 700; border: 0; border-radius: 6px;
+  color: #fff; cursor: pointer; }
+#info .flag.ban { background: #c62828; }
+#info .flag.exclude { background: #e08a00; }
+#info .flag:active { filter: brightness(1.3); }

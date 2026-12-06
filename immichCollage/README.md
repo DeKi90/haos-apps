@@ -13,6 +13,10 @@ Each collage shows 3 to 6 photos of one profile and one year, laid out to fit th
 keep the faces in view. A small caption says how long ago it was, like "3 years ago · Dec 2023".
 The photos are proxied by the app, so the browser never sees the Immich address or API key.
 
+Once a day the app fetches that day's collages from Immich and keeps the photos in a cache folder,
+so the rest of the day your photo server is not touched and its disks can sleep. You can step
+back and forward through the collages by tapping the sides of the page.
+
 ## Install (Home Assistant)
 
 1. Add this repository under **Settings → Apps → Install app → ⋮ → Repositories** (see the
@@ -38,7 +42,33 @@ them.
 | `min_photos` / `max_photos` | 3 / 6 | Photos per collage, chosen at random in between (1 to 12) |
 | `min_years_ago` / `max_years_ago` | 1 / 20 | Which past years to use |
 | `interval_seconds` | 30 | How long each collage stays on screen |
+| `manual_pause_seconds` | 60 | How long the slideshow waits after you step back or forward (never less than `interval_seconds`) |
+| `daily_collages` | 100 | How many collages are prepared each day, split between the profiles by weight (at least 30 per profile). About 1 MB per collage on disk |
+| `daily_fetch_time` | 04:00 | When the day's photos are fetched from Immich, in local time. Pick a time when the disks may wake up |
 | `show_caption` | on | The small caption in the corner |
+
+## The daily cache
+
+Every day at `daily_fetch_time` the app builds `daily_collages` collages from your profiles and
+downloads their photos (Immich's preview size) into `/data/cache`. From then on the slideshow reads
+only from that folder, so your photo server sees no traffic until the next morning. On the machine
+that stores the photos that means the disks can spin down.
+
+- **The day starts at the fetch time**, not at midnight. Between midnight and 04:00 the previous
+  day's collages keep playing, so nothing is fetched early.
+- **Each display loops over the day's collages** in its own random order, so two displays differ.
+  When it reaches the end it shuffles again. A page open overnight picks up the new set by itself.
+- **After a restart** today's cache is reused as it is. If you changed the profiles or one of the
+  options that decide which collages are built (`window_days`, the photo counts, the years,
+  `daily_collages`), the day is rebuilt right away, which wakes the disks once.
+- **If today's set is missing** (first start, deleted cache), the app builds it when the first
+  page asks for it. The page shows the progress and starts as soon as a few collages are ready.
+- **If the daily fetch fails** (Immich is down), yesterday's collages are shown until the next
+  attempt. It retries every hour.
+- **Two days are kept** (today's and yesterday's), older ones are deleted. The cache is not part
+  of Home Assistant backups.
+- The fetch time uses the time zone of Home Assistant. If the log's "Next fetch from Immich in
+  … hours" doesn't match your clock, check your time zone setting.
 
 ## Profiles
 
@@ -140,8 +170,8 @@ There are two addresses; pick one.
   but it is Home Assistant's page with the app inside, so wallpanel shows Home Assistant's sidebar
   and header around the collages.
 - **`/api/hassio_ingress/<token>/`**: the app on its own, with nothing around it. To find it, open
-  the app from the sidebar and **tap the collage** (or press `i`). It shows the exact `image_url`
-  line to paste, and one line per profile for pinning. Tap again to close it.
+  the app from the sidebar and **press and hold the page** for about a second (or press `i`). It
+  shows the exact `image_url` line to paste, and one line per profile for pinning. Tap to close it.
 
 ### 2. Add it to the dashboard
 
@@ -154,6 +184,7 @@ wallpanel:
   hide_toolbar: true
   hide_sidebar: true
   idle_time: 60                  # seconds without touch before the screensaver starts
+  iframe_interaction: true       # lets taps and swipes reach the page (see below)
   image_url: "iframe+/app/<app-id>"       # or the /api/hassio_ingress/<token>/ line from the app
 ```
 
@@ -165,11 +196,59 @@ default), which is what you want: the collages change inside the page.
 The time between collages is the app's `interval_seconds`. Wallpanel's `display_time` is not
 used for this.
 
+### Stepping back and forward
+
+On the page, **tap the left third to go back** and **the right third to go forward**; on a touch
+screen you can also **swipe right for back and left for forward**. The arrow keys work too. The
+middle third does nothing. After a step the slideshow stays on that collage for
+`manual_pause_seconds` (at least `interval_seconds`) before it moves on by itself. Going back
+reaches every collage of the day, and past the first one it wraps around to the last.
+
+Taps and swipes only reach the page if wallpanel lets the iframe receive them, which is
+`iframe_interaction: true` in the example above. Without it wallpanel keeps the touches for
+itself and the page can't step. **Check on your tablet that a tap still wakes the dashboard** with
+that setting on. If it doesn't, tell the app's author: the touch areas can be narrowed to the outer
+edges so that the middle still reaches wallpanel.
+
+### Flagging photos you don't want
+
+Press and hold the page to open the info screen. At the top it shows small versions of the photos
+in the collage on screen, each with two buttons:
+
+- **✕ (red): ban.** The photo is never shown again, in any profile.
+- **? (orange): it doesn't belong here.** A strange match for this profile: that profile won't use
+  the photo again, other profiles still can.
+
+The photo leaves the frame at once and is removed from all of today's cached collages (a collage
+left with no photo is dropped, and the photo's file is deleted from the cache). At the next daily
+fetch the app also filters it out of Immich's results, before `search_top` picks the best ones,
+so it isn't chosen again. Nothing changes in Immich itself.
+
+The flags are kept in `flags.json`, next to `profiles.yaml` in the app's config folder (locally the
+file set by `FLAGS_FILE`, default `flags.json`):
+
+```json
+{
+  "flags": [
+    {"kind": "ban", "id": "e7171f2a-cf84-4152-a3cf-45b2611f297a", "profile": "Nature", "at": "2026-12-06T09:27:57"},
+    {"kind": "exclude", "id": "28892582-1dd0-4f59-904c-c7209d3dd48c", "profile": "Nature", "at": "2026-12-06T09:31:02"}
+  ]
+}
+```
+
+To undo a flag, delete its entry (the `id` is the photo's id in Immich, so you can look it up
+there). The app re-reads the file before every daily fetch, so the photo can come back at the next
+one. If the file is edited into something that isn't valid JSON, flagging stops with a message
+instead of overwriting it, and the flags loaded earlier stay in force until you fix it. An
+`exclude` flag belongs to the profile's name, so renaming a profile makes its flags stop applying.
+
+The buttons, like stepping, need `iframe_interaction: true` in wallpanel.
+
 ### Showing one profile on a dashboard
 
 The page takes `?profile=<name>` to show one profile only, for example one for the kitchen and one
-for the hall. Spaces in the name become `%20`. Tap the page to get the ready-made line for each
-profile. Home Assistant's `/app/<app-id>` page may not pass the query on to the app; if the
+for the hall. Spaces in the name become `%20`. Press and hold the page to get the ready-made line
+for each profile. Home Assistant's `/app/<app-id>` page may not pass the query on to the app; if the
 profile isn't applied, use the `/api/hassio_ingress/<token>/` address for that dashboard.
 
 ### If it stays black
@@ -178,8 +257,12 @@ profile isn't applied, use the `/api/hassio_ingress/<token>/` address for that d
   error message means a problem with the app. The message is also in the app's **Log**.
 - Check that `image_url` starts with `iframe+` and that the address matches the one in the address
   bar when you open the app.
-- "No collage" or "too few matching photos" means the profiles found fewer than `min_photos`
-  matching photos for today. Try a wider `window_days` or fewer filters.
+- "Preparing today's collages" means the day's set is being built; it goes away by itself. If it
+  says "Could not prepare" the message gives the reason, usually that Immich can't be reached.
+- "No collages today" or "too few matching photos" means the profiles found fewer than
+  `min_photos` matching photos for today. Try a wider `window_days` or fewer filters.
+- Stepping by tap doesn't work: see `iframe_interaction` above. Stepping with the arrow keys in
+  the sidebar view shows whether the page itself is fine.
 
 ## Develop
 
@@ -194,14 +277,21 @@ cp src/immich_collage/profiles.example.yaml profiles.yaml   # also git-ignored
 
 Settings come from environment variables or the `.env` file (real variables win): `IMMICH_URL`,
 `IMMICH_API_KEY`, `PROFILES_FILE`, `WINDOW_DAYS`, `MIN_PHOTOS`, `MAX_PHOTOS`, `MIN_YEARS_AGO`,
-`MAX_YEARS_AGO`, `INTERVAL_SECONDS`, `SHOW_CAPTION`, `HOST`, `PORT`.
+`MAX_YEARS_AGO`, `INTERVAL_SECONDS`, `MANUAL_PAUSE_SECONDS`, `DAILY_COLLAGES`, `DAILY_FETCH_TIME`,
+`CACHE_DIR`, `FLAGS_FILE`, `SHOW_CAPTION`, `HOST`, `PORT`.
 
 Plain Docker: `docker build --target standalone -t immich-collage .`, then run it with the
-variables above and a `profiles.yaml` mounted at `/config/profiles.yaml`. There is no login in
+variables above, a `profiles.yaml` mounted at `/config/profiles.yaml`, and a folder mounted at
+`/cache` to keep the photo cache across restarts. There is no login in
 that image, so keep it on a trusted network.
 
 ### How it works
 
+- `daily.py`: the daily batch. It builds the day's collages with `selection.py`, downloads their
+  previews, and writes a manifest. `cache.py` stores images and manifests on disk, with atomic
+  writes and cleanup of old days. The page loads the manifest from `/api/day`.
+- `flags.py`: the flagged photos and `flags.json`. `selection.py` masks them out of Immich's
+  results, and `DailyBatch.flag()` removes them from the cached collages at once.
 - `selection.py`: per past year, a ±N-day window; one Immich search per profile, year and
   person or search text; never repeats a photo until the pool is used up.
 - `static/layout.js`: random layouts of nested splits, keeping the one that crops the photos

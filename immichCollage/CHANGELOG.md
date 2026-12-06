@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+- **Daily cache.** Once a day (`daily_fetch_time`, default 04:00) the app builds `daily_collages`
+  collages and downloads their photos to `/data/cache`. The rest of the day everything is served
+  from disk, so the machine that stores your photos can sleep. A changed configuration rebuilds
+  the day's set at the next start.
+- **Step back and forward.** Tap the left or right third of the page, swipe, or use the arrow keys.
+  Auto-advance pauses for `manual_pause_seconds` after a step. Needs `iframe_interaction: true` in
+  wallpanel.
+- The address overlay now opens with a long-press (or the `i` key). It also shows the photos of
+  the collage on screen, each with a red ✕ (never show again) and a ? (doesn't belong in this
+  profile). Flagged photos are removed from the day's collages at once and masked from Immich's
+  results at the next fetch. The flags are kept in `flags.json` in the config folder.
+- Removed `/api/next`; the page uses `/api/day`.
+
 ## 0.1.4
 
 - New profile key `search_top`: keep only the best N smart search results of each search and year.
