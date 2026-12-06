@@ -69,6 +69,7 @@ def create_app(
         return {
             "interval": settings.interval_seconds,
             "pause": max(settings.manual_pause_seconds, settings.interval_seconds),
+            "zone": settings.nav_zone_percent,
             "show_caption": settings.show_caption,
             "profiles": [p.name for p in request.app.state.profiles],
         }

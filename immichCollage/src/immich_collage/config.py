@@ -22,6 +22,7 @@ class Settings:
     daily_collages: int = 100  # collages prepared per day, split by profile weight
     daily_fetch_time: str = "04:00"  # when the day's photos are fetched from Immich
     manual_pause_seconds: int = 60  # auto-advance pause after stepping back/forward
+    nav_zone_percent: int = 15  # width of the tap areas at the left and right edge
     cache_dir: Path = Path("cache")
     flags_file: Path = Path("flags.json")  # photos flagged on the info screen
     show_caption: bool = True
@@ -33,6 +34,8 @@ class Settings:
 
     def __post_init__(self) -> None:
         parse_fetch_time(self.daily_fetch_time)
+        if not 1 <= self.nav_zone_percent <= 50:
+            raise ValueError("nav_zone_percent must be between 1 and 50")
 
     @property
     def fetch_time(self) -> time:
@@ -104,6 +107,7 @@ def from_env(env: Mapping[str, str] | None = None, dotenv: Path = Path(".env")) 
         daily_collages=int(env.get("DAILY_COLLAGES", defaults.daily_collages)),
         daily_fetch_time=env.get("DAILY_FETCH_TIME", defaults.daily_fetch_time),
         manual_pause_seconds=int(env.get("MANUAL_PAUSE_SECONDS", defaults.manual_pause_seconds)),
+        nav_zone_percent=int(env.get("NAV_ZONE_PERCENT", defaults.nav_zone_percent)),
         cache_dir=Path(env.get("CACHE_DIR", str(defaults.cache_dir))),
         flags_file=Path(env.get("FLAGS_FILE", str(defaults.flags_file))),
         show_caption=_flag(env.get("SHOW_CAPTION"), defaults.show_caption),

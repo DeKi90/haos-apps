@@ -15,6 +15,7 @@ const POLL_MS = 5 * 60 * 1000; // looks for a new day's set (local, cheap)
 const state = {
   interval: 30, // seconds per collage
   pause: 60, // seconds auto-advance waits after a manual step
+  zone: 15, // percent of the width of the tap areas at the left and right edge
   showCaption: true,
   profileNames: [],
   collages: [], // the day's collages (of the pinned profile, if any)
@@ -210,7 +211,7 @@ function buildInfo() {
   add("h2", "Address for wallpanel");
   add("h3", "Add this to your wallpanel configuration");
   add("code", `image_url: "iframe+${path}"`);
-  add("p", "Wallpanel needs iframe_interaction: true for tapping and swiping to reach this page.");
+  add("p", "Wallpanel needs iframe_interaction: true for tapping and swiping to reach this page. Tap the middle of the page to leave the screensaver.");
   if (!path.startsWith("/api/hassio_ingress/")) {
     add("p", "This page is not opened through Home Assistant, so this is its local address.");
   }
@@ -297,11 +298,31 @@ function toggleInfo() {
   infoEl.hidden = !infoEl.hidden;
 }
 
-// -- gestures: tap left/right third, swipe, long-press -------------------------------------
+// -- leaving the screensaver ---------------------------------------------------------------
+// Touches on this page never reach wallpanel, so a tap in the middle asks it to stop itself with
+// the stopScreensaver() function it documents for JavaScript. That works because the page is
+// served from Home Assistant's own address; anywhere else (the page opened on its own, a sandboxed
+// frame) there is no wallpanel to ask and nothing happens.
+function leaveScreensaver() {
+  try {
+    if (window.parent === window) return false;
+    const wallpanel = window.parent.document
+      .querySelector("home-assistant").shadowRoot
+      .querySelector("home-assistant-main").shadowRoot
+      .querySelector("wallpanel-view");
+    wallpanel.stopScreensaver();
+    return true;
+  } catch (error) {
+    console.warn("Could not ask wallpanel to stop the screensaver:", error.message);
+    return false;
+  }
+}
+
+// -- gestures: tap the left/right edge strips, swipe, long-press; a tap on the date label opens the info -------------------------------------
 let touch = null;
 
 addEventListener("pointerdown", (e) => {
-  if (!e.isPrimary || (e.target.closest && e.target.closest("button"))) return;
+  if (!e.isPrimary || (e.target.closest && e.target.closest("button, #caption"))) return;
   touch = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, long: false, timer: null };
   touch.timer = setTimeout(() => {
     if (touch && Math.hypot(touch.dx, touch.dy) < MOVE_PX) {
@@ -316,6 +337,8 @@ addEventListener("pointermove", (e) => {
   touch.dx = e.clientX - touch.x;
   touch.dy = e.clientY - touch.y;
 });
+
+captionEl.addEventListener("click", toggleInfo);
 
 addEventListener("pointercancel", () => {
   if (touch) clearTimeout(touch.timer);
@@ -337,8 +360,11 @@ addEventListener("pointerup", (e) => {
   if (Math.abs(t.dx) >= SWIPE_PX && Math.abs(t.dx) > Math.abs(t.dy)) {
     step(t.dx > 0 ? -1 : 1, true); // dragging right brings the previous one back
   } else if (Math.hypot(t.dx, t.dy) < MOVE_PX) {
-    if (e.clientX < innerWidth / 3) step(-1, true);
-    else if (e.clientX > (innerWidth * 2) / 3) step(1, true);
+    // The edge strips step; a tap in the middle leaves the screensaver.
+    const edge = (innerWidth * state.zone) / 100;
+    if (e.clientX < edge) step(-1, true);
+    else if (e.clientX > innerWidth - edge) step(1, true);
+    else leaveScreensaver(); // the middle: leave the screensaver
   }
 });
 
@@ -360,6 +386,7 @@ async function main() {
     const { body } = await getJson("api/config");
     state.interval = body.interval ?? state.interval;
     state.pause = body.pause ?? state.pause;
+    state.zone = body.zone ?? state.zone;
     state.showCaption = body.show_caption ?? true;
     state.profileNames = body.profiles || [];
   } catch (e) { /* defaults; the first request for the day reports real problems */ }

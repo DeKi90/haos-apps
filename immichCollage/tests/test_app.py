@@ -18,6 +18,7 @@ def make_app(tmp_path, allowed=(), fake=None):
         max_years_ago=6,
         daily_collages=30,
         manual_pause_seconds=90,
+        nav_zone_percent=20,
         interval_seconds=20,
         allowed_clients=allowed,
     )
@@ -83,7 +84,7 @@ def test_config_page_and_validation(tmp_path):
         assert client.get("/static/app.js").status_code == 200
         config = client.get("/api/config").json()
         assert config["profiles"] == ["all"]
-        assert config["interval"] == 20 and config["pause"] == 90
+        assert config["interval"] == 20 and config["pause"] == 90 and config["zone"] == 20
         assert client.get("/api/asset/not-a-uuid/preview").status_code == 404
         assert client.get("/api/next").status_code == 404  # replaced by /api/day
 

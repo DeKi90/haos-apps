@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- Back and forward are now narrow tap strips at the left and right edge of the page
+  (`nav_zone_percent`, default 15%, like wallpanel's own zones) instead of thirds. A tap in the
+  middle leaves the wallpanel screensaver (it asks wallpanel to stop itself).
+- A single tap on the date label opens the info screen (long-press and the `i` key still work).
+
 ## 0.2.0
 
 - **Daily cache.** Once a day (`daily_fetch_time`, default 04:00) the app builds `daily_collages`

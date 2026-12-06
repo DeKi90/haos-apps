@@ -43,6 +43,7 @@ them.
 | `min_years_ago` / `max_years_ago` | 1 / 20 | Which past years to use |
 | `interval_seconds` | 30 | How long each collage stays on screen |
 | `manual_pause_seconds` | 60 | How long the slideshow waits after you step back or forward (never less than `interval_seconds`) |
+| `nav_zone_percent` | 15 | Width of the tap areas at the left and right edge of the page, in percent of its width |
 | `daily_collages` | 100 | How many collages are prepared each day, split between the profiles by weight (at least 30 per profile). About 1 MB per collage on disk |
 | `daily_fetch_time` | 04:00 | When the day's photos are fetched from Immich, in local time. Pick a time when the disks may wake up |
 | `show_caption` | on | The small caption in the corner |
@@ -170,8 +171,8 @@ There are two addresses; pick one.
   but it is Home Assistant's page with the app inside, so wallpanel shows Home Assistant's sidebar
   and header around the collages.
 - **`/api/hassio_ingress/<token>/`**: the app on its own, with nothing around it. To find it, open
-  the app from the sidebar and **press and hold the page** for about a second (or press `i`). It
-  shows the exact `image_url` line to paste, and one line per profile for pinning. Tap to close it.
+  the app from the sidebar and **tap the date label** (or press and hold the page for about a
+  second, or press `i`). It shows the exact `image_url` line to paste, and one line per profile for pinning. Tap to close it.
 
 ### 2. Add it to the dashboard
 
@@ -198,21 +199,43 @@ used for this.
 
 ### Stepping back and forward
 
-On the page, **tap the left third to go back** and **the right third to go forward**; on a touch
-screen you can also **swipe right for back and left for forward**. The arrow keys work too. The
-middle third does nothing. After a step the slideshow stays on that collage for
+On the page, **tap the strip at the left edge to go back** and **the strip at the right edge to go
+forward**. Each strip is `nav_zone_percent` wide (15% by default, the same width wallpanel uses for its own
+zones). **A tap in the middle leaves the screensaver** (see below). On a touch screen you can also **swipe right for back and left for forward** anywhere on
+the page. The arrow keys work too. After a step the slideshow stays on that collage for
 `manual_pause_seconds` (at least `interval_seconds`) before it moves on by itself. Going back
 reaches every collage of the day, and past the first one it wraps around to the last.
 
+A **single tap on the date label** (bottom right) opens the info screen. Pressing and holding
+anywhere, or the `i` key, opens it too, which helps if you turned the caption off.
+
+Wallpanel has its own tap zones at the same edges (`touch_zone_size_next_image` and
+`touch_zone_size_previous_image`, 15% by default) that step its own playlist. If a tap at the edge
+of your tablet does something odd, or nothing, set those two wallpanel options to `0`, or move our
+strips with `nav_zone_percent`.
+
 Taps and swipes only reach the page if wallpanel lets the iframe receive them, which is
 `iframe_interaction: true` in the example above. Without it wallpanel keeps the touches for
-itself and the page can't step. **Check on your tablet that a tap still wakes the dashboard** with
-that setting on. If it doesn't, tell the app's author: the touch areas can be narrowed to the outer
-edges so that the middle still reaches wallpanel.
+itself and the page can't step.
+
+### Leaving the screensaver
+
+With `iframe_interaction: true` the whole page receives the touches, so a tap on it never reaches
+wallpanel, and wallpanel's own "stop on touch" (`stop_screensaver_on_mouse_click`) can't see it.
+So **a tap in the middle of the page asks wallpanel to stop itself**, using the
+`stopScreensaver()` function that wallpanel documents for JavaScript. A tap on the info screen only
+closes the info screen (the next tap in the middle then leaves).
+
+This works because the page is served from Home Assistant's own address, so it can reach the
+wallpanel on the page around it. It depends on how Home Assistant and wallpanel name their
+elements (`home-assistant`, `home-assistant-main`, `wallpanel-view`), so a future update could
+break it; the page then just ignores the tap and writes a note to the browser console. When the
+page is opened on its own there is no wallpanel to ask. Other ways of leaving the screensaver
+still work, such as a key press, camera motion or wallpanel's `screensaver_entity` helper.
 
 ### Flagging photos you don't want
 
-Press and hold the page to open the info screen. At the top it shows small versions of the photos
+Tap the date label (or press and hold the page) to open the info screen. At the top it shows small versions of the photos
 in the collage on screen, each with two buttons:
 
 - **✕ (red): ban.** The photo is never shown again, in any profile.
@@ -247,7 +270,7 @@ The buttons, like stepping, need `iframe_interaction: true` in wallpanel.
 ### Showing one profile on a dashboard
 
 The page takes `?profile=<name>` to show one profile only, for example one for the kitchen and one
-for the hall. Spaces in the name become `%20`. Press and hold the page to get the ready-made line
+for the hall. Spaces in the name become `%20`. Open the info screen to get the ready-made line
 for each profile. Home Assistant's `/app/<app-id>` page may not pass the query on to the app; if the
 profile isn't applied, use the `/api/hassio_ingress/<token>/` address for that dashboard.
 
@@ -277,7 +300,7 @@ cp src/immich_collage/profiles.example.yaml profiles.yaml   # also git-ignored
 
 Settings come from environment variables or the `.env` file (real variables win): `IMMICH_URL`,
 `IMMICH_API_KEY`, `PROFILES_FILE`, `WINDOW_DAYS`, `MIN_PHOTOS`, `MAX_PHOTOS`, `MIN_YEARS_AGO`,
-`MAX_YEARS_AGO`, `INTERVAL_SECONDS`, `MANUAL_PAUSE_SECONDS`, `DAILY_COLLAGES`, `DAILY_FETCH_TIME`,
+`MAX_YEARS_AGO`, `INTERVAL_SECONDS`, `MANUAL_PAUSE_SECONDS`, `NAV_ZONE_PERCENT`, `DAILY_COLLAGES`, `DAILY_FETCH_TIME`,
 `CACHE_DIR`, `FLAGS_FILE`, `SHOW_CAPTION`, `HOST`, `PORT`.
 
 Plain Docker: `docker build --target standalone -t immich-collage .`, then run it with the

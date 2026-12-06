@@ -36,3 +36,12 @@ def test_dotenv_is_read_and_environment_wins(tmp_path):
 def test_missing_dotenv_and_settings_exit(tmp_path):
     with pytest.raises(SystemExit):
         from_env({}, tmp_path / "nope")
+
+
+@pytest.mark.parametrize("value", [0, 51, -3])
+def test_nav_zone_percent_must_be_reasonable(value):
+    from immich_collage.config import Settings
+
+    with pytest.raises(ValueError, match="nav_zone_percent"):
+        Settings("http://x", "k", nav_zone_percent=value)
+    assert Settings("http://x", "k").nav_zone_percent == 15
